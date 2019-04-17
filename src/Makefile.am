@@ -23,6 +23,8 @@ redshift_SOURCES = \
 
 EXTRA_redshift_SOURCES = \
 	gamma-drm.c gamma-drm.h \
+	gamma-wl.c gamma-wl.h \
+	os-compatibility.c os-compatibility.h \
 	gamma-randr.c gamma-randr.h \
 	gamma-vidmode.c gamma-vidmode.h \
 	gamma-quartz.c gamma-quartz.h \
@@ -32,15 +34,30 @@ EXTRA_redshift_SOURCES = \
 	windows/appicon.rc \
 	windows/versioninfo.rc
 
+# Generated from gamma-control.xml
+WAYLAND_PROTOCOL_FILES = \
+	gamma-control-protocol.c \
+	gamma-control-client-protocol.h
+CLEANFILES = $(WAYLAND_PROTOCOL_FILES)
+
 AM_CFLAGS =
 redshift_LDADD = @LIBINTL@
-EXTRA_DIST = windows/redshift.ico
+EXTRA_DIST = gamma-control.xml windows/redshift.ico
 
 if ENABLE_DRM
 redshift_SOURCES += gamma-drm.c gamma-drm.h
 AM_CFLAGS += $(DRM_CFLAGS)
 redshift_LDADD += \
 	$(DRM_LIBS) $(DRM_CFLAGS)
+endif
+
+if ENABLE_WAYLAND
+redshift_SOURCES += gamma-wl.c gamma-wl.h os-compatibility.c os-compatibility.h
+nodist_redshift_SOURCES = $(WAYLAND_PROTOCOL_FILES)
+BUILT_SOURCES = $(WAYLAND_PROTOCOL_FILES)
+AM_CFLAGS += $(WAYLAND_CFLAGS)
+redshift_LDADD += \
+	$(WAYLAND_LIBS) $(WAYLAND_CFLAGS)
 endif
 
 if ENABLE_RANDR
@@ -103,3 +120,11 @@ endif
 
 .rc.o:
 	$(AM_V_GEN)$(WINDRES) -I$(top_builddir) -i $< -o $@
+
+%-protocol.c: %.xml
+	$(AM_V_GEN)$(WAYLAND_SCANNER) private-code $< $@
+
+%-client-protocol.h: %.xml
+	$(AM_V_GEN)$(WAYLAND_SCANNER) client-header $< $@
+
+gamma-wl.$(OBJEXT): gamma-control-client-protocol.h

@@ -87,6 +87,10 @@ int poll(struct pollfd *fds, int nfds, int timeout) { abort(); return -1; }
 # include "gamma-vidmode.h"
 #endif
 
+#ifdef ENABLE_WAYLAND
+# include "gamma-wl.h"
+#endif
+
 #ifdef ENABLE_QUARTZ
 # include "gamma-quartz.h"
 #endif
@@ -488,6 +492,14 @@ method_try_start(const gamma_method_t *method,
 	return 0;
 }
 
+
+/* Whether the adjustment is reverted by the system when the process exits. */
+static int
+method_reverts_on_exit(const gamma_method_t *method)
+{
+	return strcmp(method->name, "quartz") == 0 ||
+		strcmp(method->name, "wayland") == 0;
+}
 
 /* Check whether gamma is within allowed levels. */
 static int
@@ -916,6 +928,9 @@ main(int argc, char *argv[])
 
 	/* List of gamma methods. */
 	const gamma_method_t gamma_methods[] = {
+#ifdef ENABLE_WAYLAND
+		wl_gamma_method,
+#endif
 #ifdef ENABLE_DRM
 		drm_gamma_method,
 #endif
@@ -1251,11 +1266,11 @@ main(int argc, char *argv[])
 				exit(EXIT_FAILURE);
 			}
 
-			/* In Quartz (macOS) the gamma adjustments will
-			   automatically revert when the process exits.
+			/* In Quartz (macOS) and Wayland the gamma adjustments
+			   will automatically revert when the process exits.
 			   Therefore, we have to loop until CTRL-C is received.
 			   */
-			if (strcmp(options.method->name, "quartz") == 0) {
+			if (method_reverts_on_exit(options.method)) {
 				fputs(_("Press ctrl-c to stop...\n"), stderr);
 				pause();
 			}
@@ -1280,10 +1295,10 @@ main(int argc, char *argv[])
 			exit(EXIT_FAILURE);
 		}
 
-		/* In Quartz (OSX) the gamma adjustments will automatically
-		   revert when the process exits. Therefore, we have to loop
-		   until CTRL-C is received. */
-		if (strcmp(options.method->name, "quartz") == 0) {
+		/* In Quartz (macOS) and Wayland the gamma adjustments will
+		   automatically revert when the process exits. Therefore, we
+		   have to loop until CTRL-C is received. */
+		if (method_reverts_on_exit(options.method)) {
 			fputs(_("Press ctrl-c to stop...\n"), stderr);
 			pause();
 		}
@@ -1302,10 +1317,10 @@ main(int argc, char *argv[])
 			exit(EXIT_FAILURE);
 		}
 
-		/* In Quartz (OSX) the gamma adjustments will automatically
-		   revert when the process exits. Therefore, we have to loop
-		   until CTRL-C is received. */
-		if (strcmp(options.method->name, "quartz") == 0) {
+		/* In Quartz (macOS) and Wayland the gamma adjustments will
+		   automatically revert when the process exits. Therefore, we
+		   have to loop until CTRL-C is received. */
+		if (method_reverts_on_exit(options.method)) {
 			fputs(_("Press ctrl-c to stop...\n"), stderr);
 			pause();
 		}
