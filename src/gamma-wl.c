@@ -276,8 +276,13 @@ wayland_set_temperature(
 		wl_display_roundtrip(state->display);
 	}
 
+	int unsupported_outputs = 0;
 	for (int i = 0; i < state->num_outputs; ++i) {
 		struct output *output = &state->outputs[i];
+		if (output->gamma_size == 0) {
+			unsupported_outputs += 1;
+			continue;
+		}
 		int size = output->gamma_size;
 		size_t ramp_bytes = size * sizeof(uint16_t);
 		size_t total_bytes = ramp_bytes * 3;
@@ -317,6 +322,15 @@ wayland_set_temperature(
 
 		zwlr_gamma_control_v1_set_gamma(output->gamma_control, fd);
 		close(fd);
+	}
+
+	if (state->num_outputs == unsupported_outputs) {
+		fprintf(stderr, _("Zero outputs support gamma adjustment.\n"));
+		exit(EXIT_FAILURE);
+	}
+	if (unsupported_outputs > 0) {
+		fprintf(stderr, "%d/%d %s.\n", unsupported_outputs, state->num_outputs,
+		             _("output(s) do not support gamma adjustment"));
 	}
 
 	state->callback = wl_display_sync(state->display);
