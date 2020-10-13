@@ -163,9 +163,11 @@ wayland_start(wayland_state_t *state)
 
 	wl_display_roundtrip(state->display);
 	if (!state->gamma_control_manager) {
+		fprintf(stderr, _("Could not control gamma, exiting.\n"));
 		return -1;
 	}
 	if (state->num_outputs > 0 && !state->outputs) {
+		fprintf(stderr, _("No outputs available, exiting.\n"));
 		return -1;
 	}
 
