@@ -23,6 +23,7 @@
   #include <abstractions/nameservice>
   #include <abstractions/dbus-strict>
   #include <abstractions/X>
+  #include <abstractions/wayland>
 
   dbus send
        bus=system
@@ -43,6 +44,9 @@
   # scripts, so they run unconfined, with a scrubbed environment (Ux).
   owner @{HOME}/.config/redshift/hooks/ r,
   owner @{HOME}/.config/redshift/hooks/* Ux,
+
+  # Gamma ramps that are passed to the Wayland compositor.
+  owner /{,var/}run/user/[0-9]*/redshift-shared-* rw,
 
   # Required by the getpwuid() calls in config-ini.c and hooks.c.
   /etc/passwd* r,
