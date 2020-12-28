@@ -328,7 +328,6 @@ wayland_set_temperature(
 
 	if (state->num_outputs == unsupported_outputs) {
 		fprintf(stderr, _("Zero outputs support gamma adjustment.\n"));
-		exit(EXIT_FAILURE);
 	}
 	if (unsupported_outputs > 0) {
 		fprintf(stderr, "%d/%d %s.\n", unsupported_outputs, state->num_outputs,
