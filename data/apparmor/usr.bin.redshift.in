@@ -35,8 +35,19 @@
   # Allow but log any other dbus activity
   audit dbus bus=system,
 
-  owner @{HOME}/.config/redshift/redshift.conf r,
+  # Configuration file: current path and the formerly used
+  # ~/.config/redshift.conf, which is still tried as a fallback.
+  owner @{HOME}/.config/{,redshift/}redshift.conf r,
+
+  # List the hooks directory and run the hooks in it. Hooks are arbitrary user
+  # scripts, so they run unconfined, with a scrubbed environment (Ux).
+  owner @{HOME}/.config/redshift/hooks/ r,
+  owner @{HOME}/.config/redshift/hooks/* Ux,
+
+  # Required by the getpwuid() calls in config-ini.c and hooks.c.
+  /etc/passwd* r,
 
   # Site-specific additions and overrides. See local/README for details.
-  #include <local/usr.bin.redshift>
+  # The file is optional: a missing one must not stop the profile from loading.
+  #include if exists <local/usr.bin.redshift>
 }
