@@ -21,6 +21,7 @@
 # include "config.h"
 #endif
 
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
@@ -292,11 +293,11 @@ wayland_set_temperature(
 
 	int unsupported_outputs = 0;
 	wl_list_for_each(output, &state->outputs, link) {
-		if (output->gamma_size == 0) {
+		if (output->gamma_size == 0 || output->gamma_size > SSIZE_MAX / (3 * sizeof(uint16_t))) {
 			unsupported_outputs += 1;
 			continue;
 		}
-		int size = output->gamma_size;
+		ssize_t size = output->gamma_size;
 		size_t ramp_bytes = size * sizeof(uint16_t);
 		size_t total_bytes = ramp_bytes * 3;
 
