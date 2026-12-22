@@ -97,7 +97,7 @@ location_manual_set_option(location_manual_state_t *state, const char *key,
 	char *end;
 	errno = 0;
 	float v = strtof(value, &end);
-	if (errno != 0 || *end != '\0') {
+	if (errno != 0 || end == value || *end != '\0') {
 		fputs(_("Malformed argument.\n"), stderr);
 		return -1;
 	}
