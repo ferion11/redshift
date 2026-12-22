@@ -83,9 +83,10 @@ class RedshiftController(GObject.GObject):
             self._errors = ''
 
             # Set non blocking
-            fcntl.fcntl(
-                self._process[2], fcntl.F_SETFL,
-                fcntl.fcntl(self._process[2], fcntl.F_GETFL) | os.O_NONBLOCK)
+            for f in (self._process[2], self._process[3]):
+                fcntl.fcntl(
+                    f, fcntl.F_SETFL,
+                    fcntl.fcntl(f, fcntl.F_GETFL) | os.O_NONBLOCK)
 
             # Add watch on child process
             GLib.child_watch_add(
@@ -144,10 +145,14 @@ class RedshiftController(GObject.GObject):
     def _child_cb(self, pid, status, data=None):
         """Called when the child process exists."""
 
-        # Empty stdout and stderr
+        # Empty stdout and stderr. A hook that is still running may keep
+        # stderr open, so do not wait for the end of file.
         for f in (self._process[2], self._process[3]):
             while True:
-                buf = os.read(f, 256).decode('utf-8')
+                try:
+                    buf = os.read(f, 256).decode('utf-8')
+                except BlockingIOError:
+                    break
                 if buf == '':
                     break
                 if f == self._process[3]:  # stderr

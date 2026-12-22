@@ -24,7 +24,9 @@
 
 #ifndef _WIN32
 
-/* Create non-blocking set of pipe fds. */
+/* Create non-blocking set of pipe fds.
+
+   The fds are not inherited by executed programs (hooks). */
 int
 pipeutils_create_nonblocking(int pipefds[2])
 {
@@ -64,6 +66,16 @@ pipeutils_create_nonblocking(int pipefds[2])
 		close(pipefds[0]);
 		close(pipefds[1]);
 		return -1;
+	}
+
+	for (int i = 0; i < 2; i++) {
+		r = fcntl(pipefds[i], F_SETFD, FD_CLOEXEC);
+		if (r == -1) {
+			perror("fcntl");
+			close(pipefds[0]);
+			close(pipefds[1]);
+			return -1;
+		}
 	}
 
 	return 0;
