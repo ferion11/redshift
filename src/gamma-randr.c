@@ -322,6 +322,12 @@ randr_set_option(randr_state_t *state, const char *key, const char *value)
 	} else if (strcasecmp(key, "crtc") == 0) {
 		char *tail;
 
+		/* Discard list from a previous use of this option, e.g. from
+		   the config file. */
+		free(state->crtc_num);
+		state->crtc_num = NULL;
+		state->crtc_num_count = 0;
+
 		/* Check how many crtcs are configured */
 		const char *local_value = value;
 		while (1) {
