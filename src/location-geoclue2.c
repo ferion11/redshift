@@ -45,6 +45,7 @@
 typedef struct {
 	GMainLoop *loop;
 	GThread *thread;
+	GDBusProxy *client;
 	GMutex lock;
 	int pipe_fd_read;
 	int pipe_fd_write;
@@ -115,20 +116,31 @@ geoclue_client_signal_cb(GDBusProxy *client, gchar *sender_name,
 		return;
 	}
 
-	g_mutex_lock(&state->lock);
-
 	/* Read location properties */
 	GVariant *lat_v = g_dbus_proxy_get_cached_property(
 		location, "Latitude");
-	state->latitude = g_variant_get_double(lat_v);
-
 	GVariant *lon_v = g_dbus_proxy_get_cached_property(
 		location, "Longitude");
-	state->longitude = g_variant_get_double(lon_v);
+	g_object_unref(location);
 
+	/* The properties are missing if the location object has already been
+	   removed. Ignore the update in this case. */
+	if (lat_v == NULL || lon_v == NULL) {
+		g_clear_pointer(&lat_v, g_variant_unref);
+		g_clear_pointer(&lon_v, g_variant_unref);
+		return;
+	}
+
+	g_mutex_lock(&state->lock);
+
+	state->latitude = g_variant_get_double(lat_v);
+	state->longitude = g_variant_get_double(lon_v);
 	state->available = 1;
 
 	g_mutex_unlock(&state->lock);
+
+	g_variant_unref(lat_v);
+	g_variant_unref(lon_v);
 
 	pipeutils_signal(state->pipe_fd_write);
 }
@@ -214,6 +226,7 @@ on_name_appeared(GDBusConnection *conn, const gchar *name,
 	if (ret_v == NULL) {
 		/* Ignore this error for now. The property is not available
 		   in early versions of GeoClue2. */
+		g_error_free(error);
 	} else {
 		g_variant_unref(ret_v);
 	}
@@ -272,6 +285,11 @@ on_name_appeared(GDBusConnection *conn, const gchar *name,
 	}
 
 	g_variant_unref(ret_v);
+	g_object_unref(geoclue_manager);
+
+	/* Keep the client since it receives the location updates. */
+	g_clear_object(&state->client);
+	state->client = geoclue_client;
 }
 
 /* Callback when GeoClue disappears from the bus */
@@ -280,6 +298,8 @@ on_name_vanished(GDBusConnection *connection, const gchar *name,
 		 gpointer user_data)
 {
 	location_geoclue2_state_t *state = user_data;
+
+	g_clear_object(&state->client);
 
 	g_mutex_lock(&state->lock);
 
@@ -334,6 +354,7 @@ run_geoclue2_loop(void *state_)
 	close(state->pipe_fd_write);
 
 	g_bus_unwatch_name(watcher_id);
+	g_clear_object(&state->client);
 
 	g_main_loop_unref(state->loop);
 	g_main_context_unref(context);
@@ -353,6 +374,7 @@ location_geoclue2_init(location_geoclue2_state_t **state)
 	location_geoclue2_state_t *s = *state;
 	s->loop = NULL;
 	s->thread = NULL;
+	s->client = NULL;
 	g_mutex_init(&s->lock);
 
 	s->pipe_fd_read = -1;
