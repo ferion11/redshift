@@ -1309,7 +1309,12 @@ main(int argc, char *argv[])
 			options.method, method_state,
 			options.use_fade, options.preserve_gamma,
 			options.verbose);
-		if (r < 0) exit(EXIT_FAILURE);
+		if (r < 0) {
+			/* Do not leave the screen adjusted. The next run
+			   would save the adjusted ramps as the original. */
+			options.method->restore(method_state);
+			exit(EXIT_FAILURE);
+		}
 	}
 	break;
 	}
