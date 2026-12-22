@@ -276,6 +276,22 @@ drm_set_option(drm_state_t *state, const char *key, const char *value)
 	return 0;
 }
 
+/* Return 1 if the saved gamma ramps can be used as a base for the color
+   effect. The ramps can be missing if they could not be read, or be all zero
+   if they were never set. */
+static int
+drm_saved_ramps_usable(const drm_crtc_state_t *crtc)
+{
+	if (crtc->r_gamma == NULL) return 0;
+
+	/* The three ramps are stored contiguously. */
+	for (int i = 0; i < 3*crtc->gamma_size; i++) {
+		if (crtc->r_gamma[i] != 0) return 1;
+	}
+
+	return 0;
+}
+
 static int
 drm_set_temperature(
 	drm_state_t *state, const color_setting_t *setting, int preserve)
@@ -308,13 +324,24 @@ drm_set_temperature(
 			last_gamma_size = crtcs->gamma_size;
 		}
 
-		/* Initialize gamma ramps to pure state */
 		int ramp_size = crtcs->gamma_size;
-		for (int i = 0; i < ramp_size; i++) {
-			uint16_t value = (double)i/ramp_size * (UINT16_MAX+1);
-			r_gamma[i] = value;
-			g_gamma[i] = value;
-			b_gamma[i] = value;
+		if (preserve && drm_saved_ramps_usable(crtcs)) {
+			/* Initialize gamma ramps from saved state */
+			memcpy(r_gamma, crtcs->r_gamma,
+			       ramp_size*sizeof(uint16_t));
+			memcpy(g_gamma, crtcs->g_gamma,
+			       ramp_size*sizeof(uint16_t));
+			memcpy(b_gamma, crtcs->b_gamma,
+			       ramp_size*sizeof(uint16_t));
+		} else {
+			/* Initialize gamma ramps to pure state */
+			for (int i = 0; i < ramp_size; i++) {
+				uint16_t value = (double)i/ramp_size *
+					(UINT16_MAX+1);
+				r_gamma[i] = value;
+				g_gamma[i] = value;
+				b_gamma[i] = value;
+			}
 		}
 
 		colorramp_fill(r_gamma, g_gamma, b_gamma, crtcs->gamma_size,
