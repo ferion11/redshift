@@ -178,6 +178,8 @@ randr_start(randr_state_t *state)
 
 	free(res_reply);
 
+	int usable_count = 0;
+
 	/* Save size and gamma ramps of all CRTCs.
 	   Current gamma ramps are saved so we can restore them
 	   at program exit. */
@@ -205,10 +207,13 @@ randr_start(randr_state_t *state)
 		free(gamma_size_reply);
 
 		if (ramp_size == 0) {
+			/* This CRTC cannot be adjusted but others may. */
 			fprintf(stderr, _("Gamma ramp size too small: %i\n"),
 				ramp_size);
-			return -1;
+			continue;
 		}
+
+		usable_count += 1;
 
 		/* Request current gamma ramps */
 		xcb_randr_get_crtc_gamma_cookie_t gamma_get_cookie =
@@ -251,6 +256,8 @@ randr_start(randr_state_t *state)
 		free(gamma_get_reply);
 	}
 
+	if (state->crtc_count > 0 && usable_count == 0) return -1;
+
 	return 0;
 }
 
@@ -264,6 +271,8 @@ randr_restore(randr_state_t *state)
 		xcb_randr_crtc_t crtc = state->crtcs[i].crtc;
 
 		unsigned int ramp_size = state->crtcs[i].ramp_size;
+		if (ramp_size == 0) continue;
+
 		uint16_t *gamma_r = &state->crtcs[i].saved_ramps[0*ramp_size];
 		uint16_t *gamma_g = &state->crtcs[i].saved_ramps[1*ramp_size];
 		uint16_t *gamma_b = &state->crtcs[i].saved_ramps[2*ramp_size];
@@ -405,6 +414,11 @@ randr_set_temperature_for_crtc(
 
 	xcb_randr_crtc_t crtc = state->crtcs[crtc_num].crtc;
 	unsigned int ramp_size = state->crtcs[crtc_num].ramp_size;
+	if (ramp_size == 0) {
+		fprintf(stderr, _("Gamma ramp size too small: %i\n"),
+			ramp_size);
+		return -1;
+	}
 
 	/* Create new gamma ramps */
 	uint16_t *gamma_ramps = malloc(3*ramp_size*sizeof(uint16_t));
@@ -470,6 +484,8 @@ randr_set_temperature(
 	   set temperature on all CRTCs. */
 	if (state->crtc_num_count == 0) {
 		for (int i = 0; i < state->crtc_count; i++) {
+			if (state->crtcs[i].ramp_size == 0) continue;
+
 			r = randr_set_temperature_for_crtc(
 				state, i, setting, preserve);
 			if (r < 0) return -1;
