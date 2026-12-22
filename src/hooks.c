@@ -110,4 +110,6 @@ hooks_signal_period_change(period_t prev_period, period_t period)
 		}
 #endif
 	}
+
+	closedir(hooks_dir);
 }
