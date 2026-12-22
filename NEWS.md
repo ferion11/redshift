@@ -1,6 +1,35 @@
 News
 ====
 
+Unreleased
+----------
+- redshift-gtk: Use Ayatana AppIndicator instead of the deprecated
+  libappindicator.
+- AppArmor: Allow hooks and the old configuration file path, and do not
+  require the local override file.
+- drm: Preserve existing gamma ramps by default like the other methods do. Use
+  `-P` to reset them. Note that repeated use of `-O` without `-P` now
+  accumulates.
+- drm: Report an error when the gamma ramps cannot be set.
+- randr: Skip CRTCs without gamma ramps instead of failing.
+- randr: Exit when the connection to the X server is lost.
+- randr: Fix CRTC 0 being adjusted when `crtc` was set both in the
+  configuration file and on the command line.
+- geoclue2: Fix memory leaks, a hang when given an invalid option, and wrong
+  coordinates being used when a location update was incomplete.
+- Restore the screen when exiting because of an error, e.g. when access to the
+  location is denied while running.
+- Fix exit when toggled while waiting for the initial location.
+- hooks: Fix file descriptor leak, long-running hooks delaying the exit, and
+  hooks not getting the exit status of their child processes.
+- Fix search for the configuration file in `$XDG_CONFIG_DIRS`.
+- Fix crash when the user has no passwd entry, e.g. in containers.
+- Reject empty coordinates and NaN gamma values.
+- Fix arguments of an earlier `-l` or `-m` being used when the option is
+  repeated.
+- redshift-gtk: Fix display of error messages with special characters and a
+  warning after the suspend timer expired.
+
 v1.12 (2018-05-20)
 ------------------
 - Change location providers to allow updates. GeoClue and CoreLocation now
