@@ -444,6 +444,13 @@ randr_set_temperature_for_crtc(
 
 	free(gamma_ramps);
 
+	/* No error is returned by xcb_request_check() if the connection
+	   is broken, so this has to be checked separately. */
+	if (xcb_connection_has_error(state->conn)) {
+		fputs(_("Lost connection to the X server.\n"), stderr);
+		return -1;
+	}
+
 	return 0;
 }
 
