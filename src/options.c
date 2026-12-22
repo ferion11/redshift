@@ -373,6 +373,9 @@ parse_command_line_option(
 
 		char *provider_name = NULL;
 
+		/* Discard arguments from a previous use of this option. */
+		options->provider_args = NULL;
+
 		/* Don't save the result of strtof(); we simply want
 		   to know if value can be parsed as a float. */
 		errno = 0;
@@ -415,6 +418,9 @@ parse_command_line_option(
 			print_method_list(gamma_methods);
 			exit(EXIT_SUCCESS);
 		}
+
+		/* Discard arguments from a previous use of this option. */
+		options->method_args = NULL;
 
 		/* Split off method arguments. */
 		s = strchr(value, ':');
