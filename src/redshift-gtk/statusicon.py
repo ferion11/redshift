@@ -296,7 +296,8 @@ class RedshiftStatusIcon(object):
             None, Gtk.DialogFlags.MODAL, Gtk.MessageType.ERROR,
             Gtk.ButtonsType.CLOSE, '')
         error_dialog.set_markup(
-            '<b>Failed to run Redshift</b>\n<i>' + error + '</i>')
+            '<b>Failed to run Redshift</b>\n<i>' +
+            GLib.markup_escape_text(error) + '</i>')
         error_dialog.run()
 
         # Quit when the model dialog is closed
