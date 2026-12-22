@@ -531,7 +531,8 @@ location_is_valid(const location_t *location)
 /* Wait for location to become available from provider.
    Waits until timeout (milliseconds) has elapsed or forever if timeout
    is -1. Writes location to loc. Returns -1 on error,
-   0 if timeout was reached, 1 if location became available. */
+   0 if timeout was reached or an exit signal was caught,
+   1 if location became available. */
 static int
 provider_get_location(
 	const location_provider_t *provider, location_state_t *state,
@@ -555,11 +556,11 @@ provider_get_location(
 			/* Poll on file descriptor until ready. */
 			pollfds[0].fd = loc_fd;
 			pollfds[0].events = POLLIN;
-			r = poll(pollfds, 1, timeout);
-			if (r < 0) {
+			int poll_r = poll(pollfds, 1, timeout);
+			if (poll_r < 0 && errno != EINTR) {
 				perror("poll");
 				return -1;
-			} else if (r == 0) {
+			} else if (poll_r == 0) {
 				return 0;
 			}
 
@@ -575,6 +576,13 @@ provider_get_location(
 			if (timeout >= 0) {
 				timeout -= (later - now) * 1000;
 				timeout = timeout < 0 ? 0 : timeout;
+			}
+
+			if (poll_r < 0) {
+				/* Interrupted by a signal. Other signals than
+				   exit are handled when the wait is over. */
+				if (exiting) return 0;
+				continue;
 			}
 		}
 
@@ -646,6 +654,9 @@ run_continual_mode(const location_provider_t *provider,
 			fputs(_("Unable to get location"
 				" from provider.\n"), stderr);
 			return -1;
+		} else if (r == 0) {
+			/* Exit signal was caught while waiting. */
+			return 0;
 		}
 
 		if (!location_is_valid(&loc)) {
@@ -664,7 +675,7 @@ run_continual_mode(const location_provider_t *provider,
 
 	/* Continuously adjust color temperature */
 	int done = 0;
-	int prev_disabled = 1;
+	int prev_disabled = -1; /* Always print the initial status */
 	int disabled = 0;
 	int location_available = 1;
 	while (1) {
