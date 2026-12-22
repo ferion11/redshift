@@ -213,7 +213,10 @@ class RedshiftStatusIcon(object):
 
     def reenable_cb(self):
         """Callback to reenable redshift when a suspend timer expires."""
+        # The timer is removed by GLib when this callback returns False.
+        self.suspend_timer = None
         self._controller.set_inhibit(False)
+        return False
 
     def popup_menu_cb(self, widget, button, time, data=None):
         """Callback when the popup menu on the status icon has to open."""
