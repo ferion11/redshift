@@ -349,20 +349,26 @@ location_geoclue2_init(location_geoclue2_state_t **state)
 #endif
 	*state = malloc(sizeof(location_geoclue2_state_t));
 	if (*state == NULL) return -1;
+
+	location_geoclue2_state_t *s = *state;
+	s->loop = NULL;
+	s->thread = NULL;
+	g_mutex_init(&s->lock);
+
+	s->pipe_fd_read = -1;
+	s->pipe_fd_write = -1;
+
+	s->available = 0;
+	s->error = 0;
+	s->latitude = 0;
+	s->longitude = 0;
+
 	return 0;
 }
 
 static int
 location_geoclue2_start(location_geoclue2_state_t *state)
 {
-	state->pipe_fd_read = -1;
-	state->pipe_fd_write = -1;
-
-	state->available = 0;
-	state->error = 0;
-	state->latitude = 0;
-	state->longitude = 0;
-
 	int pipefds[2];
 	int r = pipeutils_create_nonblocking(pipefds);
 	if (r < 0) {
@@ -375,7 +381,6 @@ location_geoclue2_start(location_geoclue2_state_t *state)
 
 	pipeutils_signal(state->pipe_fd_write);
 
-	g_mutex_init(&state->lock);
 	state->thread = g_thread_new("geoclue2", run_geoclue2_loop, state);
 
 	return 0;
@@ -389,8 +394,10 @@ location_geoclue2_free(location_geoclue2_state_t *state)
 	}
 
 	/* Closing the pipe should cause the thread to exit. */
-	g_thread_join(state->thread);
-	state->thread = NULL;
+	if (state->thread != NULL) {
+		g_thread_join(state->thread);
+		state->thread = NULL;
+	}
 
 	g_mutex_clear(&state->lock);
 
