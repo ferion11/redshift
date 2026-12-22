@@ -23,6 +23,9 @@
 #include <unistd.h>
 #include <errno.h>
 #ifndef _WIN32
+# include <signal.h>
+#endif
+#ifndef _WIN32
 # include <pwd.h>
 #endif
 
@@ -100,6 +103,10 @@ hooks_signal_period_change(period_t prev_period, period_t period)
 			continue;
 		} else if (pid == 0) { /* Child */
 			close(STDOUT_FILENO);
+
+			/* SIGCHLD is ignored by redshift and this would be
+			   inherited by the hook. */
+			signal(SIGCHLD, SIG_DFL);
 
 			int r = execl(hook_path, hook_name,
 				      "period-changed",
