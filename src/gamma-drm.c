@@ -26,6 +26,7 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <string.h>
+#include <errno.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
@@ -53,6 +54,7 @@ typedef struct {
 	int crtc_num;
 	int crtc_id;
 	int gamma_size;
+	int set_failed;
 	uint16_t* r_gamma;
 	uint16_t* g_gamma;
 	uint16_t* b_gamma;
@@ -137,6 +139,7 @@ drm_start(drm_state_t *state)
 		state->crtcs->crtc_num = state->crtc_num;
 		state->crtcs->crtc_id = -1;
 		state->crtcs->gamma_size = -1;
+		state->crtcs->set_failed = 0;
 		state->crtcs->r_gamma = NULL;
 		state->crtcs->g_gamma = NULL;
 		state->crtcs->b_gamma = NULL;
@@ -148,6 +151,7 @@ drm_start(drm_state_t *state)
 			state->crtcs[crtc_num].crtc_num = crtc_num;
 			state->crtcs[crtc_num].crtc_id = -1;
 			state->crtcs[crtc_num].gamma_size = -1;
+			state->crtcs[crtc_num].set_failed = 0;
 			state->crtcs[crtc_num].r_gamma = NULL;
 			state->crtcs[crtc_num].g_gamma = NULL;
 			state->crtcs[crtc_num].b_gamma = NULL;
@@ -278,6 +282,8 @@ drm_set_temperature(
 {
 	drm_crtc_state_t *crtcs = state->crtcs;
 	int last_gamma_size = 0;
+	int success_count = 0;
+	int failure_count = 0;
 	uint16_t *r_gamma = NULL;
 	uint16_t *g_gamma = NULL;
 	uint16_t *b_gamma = NULL;
@@ -313,11 +319,30 @@ drm_set_temperature(
 
 		colorramp_fill(r_gamma, g_gamma, b_gamma, crtcs->gamma_size,
 			       setting);
-		drmModeCrtcSetGamma(state->fd, crtcs->crtc_id, crtcs->gamma_size,
-				    r_gamma, g_gamma, b_gamma);
+		int r = drmModeCrtcSetGamma(state->fd, crtcs->crtc_id,
+					    crtcs->gamma_size,
+					    r_gamma, g_gamma, b_gamma);
+		if (r != 0) {
+			/* Only print the error when it first occurs since
+			   this function is called repeatedly. */
+			if (!crtcs->set_failed) {
+				fprintf(stderr, _("DRM could not set gamma"
+						  " ramps on CRTC %i on\n"
+						  "graphics card %i: %s\n"),
+					crtcs->crtc_num, state->card_num,
+					strerror(r < 0 ? -r : errno));
+			}
+			crtcs->set_failed = 1;
+			failure_count += 1;
+		} else {
+			crtcs->set_failed = 0;
+			success_count += 1;
+		}
 	}
 
 	free(r_gamma);
+
+	if (failure_count > 0 && success_count == 0) return -1;
 
 	return 0;
 }
