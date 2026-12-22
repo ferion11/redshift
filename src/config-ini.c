@@ -125,7 +125,7 @@ open_config_file(const char *filepath)
 					snprintf(cp, sizeof(cp),
 						 "%.*s/redshift/redshift.conf", len, begin);
 					f = fopen(cp, "r");
-					if (f != NULL) {
+					if (f == NULL) {
 						/* Fall back to formerly used path. */
 						snprintf(cp, sizeof(cp),
 							 "%.*s/redshift.conf", len, begin);
