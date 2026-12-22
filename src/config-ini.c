@@ -101,11 +101,14 @@ open_config_file(const char *filepath)
 
 		if (f == NULL) {
 			struct passwd *pwd = getpwuid(getuid());
-			char *home = pwd->pw_dir;
-			snprintf(cp, sizeof(cp),
-				 "%s/.config/redshift/redshift.conf", home);
-			f = fopen(cp, "r");
-			if (f == NULL) {
+			char *home = pwd != NULL ? pwd->pw_dir : NULL;
+			if (home != NULL) {
+				snprintf(cp, sizeof(cp),
+					 "%s/.config/redshift/redshift.conf",
+					 home);
+				f = fopen(cp, "r");
+			}
+			if (f == NULL && home != NULL) {
 				/* Fall back to formerly used path. */
 				snprintf(cp, sizeof(cp),
 					 "%s/.config/redshift.conf", home);

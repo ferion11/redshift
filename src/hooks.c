@@ -63,6 +63,8 @@ open_hooks_dir(char *hp)
 
 #ifndef _WIN32
 	struct passwd *pwd = getpwuid(getuid());
+	if (pwd == NULL) return NULL;
+
 	snprintf(hp, MAX_HOOK_PATH, "%s/.config/redshift/hooks", pwd->pw_dir);
 	return opendir(hp);
 #else
