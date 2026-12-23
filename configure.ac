@@ -71,6 +71,11 @@ PKG_CHECK_MODULES([XCB_RANDR], [xcb-randr],
 PKG_CHECK_MODULES([GLIB], [glib-2.0 gobject-2.0], [have_glib=yes], [have_glib=no])
 PKG_CHECK_MODULES([GEOCLUE2], [glib-2.0 gio-2.0 >= 2.26], [have_geoclue2=yes], [have_geoclue2=no])
 
+PKG_CHECK_MODULES([GTK], [gtk+-3.0 >= 3.16 glib-2.0 >= 2.52 gio-unix-2.0],
+	[have_gtk=yes], [have_gtk=no])
+PKG_CHECK_MODULES([APPINDICATOR], [ayatana-appindicator3-0.1],
+	[have_appindicator=yes], [have_appindicator=no])
+
 # macOS headers
 AC_CHECK_HEADER([ApplicationServices/ApplicationServices.h], [have_appserv_h=yes], [have_appserv_h=no])
 
@@ -96,9 +101,6 @@ AS_IF([test "x$have_objc_compiler" = xyes], [
 
 # Windows header
 AC_CHECK_HEADER([windows.h], [have_windows_h=yes], [have_windows_h=no])
-
-# Check for Python
-AM_PATH_PYTHON([3.2], [have_python=yes], [have_python=no])
 
 # Check DRM method
 AC_MSG_CHECKING([whether to enable DRM method])
@@ -284,13 +286,13 @@ AC_ARG_ENABLE([gui], [AC_HELP_STRING([--enable-gui],
 	[enable GUI status icon])],
 	[enable_gui=$enableval],[enable_gui=maybe])
 AS_IF([test "x$enable_gui" != xno], [
-	AS_IF([test $have_python = yes], [
+	AS_IF([test "x$have_gtk" = xyes], [
 		AC_MSG_RESULT([yes])
 		enable_gui=yes
 	], [
 		AC_MSG_RESULT([missing dependencies])
 		AS_IF([test "x$enable_gui" = xyes], [
-			AC_MSG_ERROR([GUI status icon script requires Python])
+			AC_MSG_ERROR([missing dependencies for GUI status icon])
 		])
 		enable_gui=no
 	])
@@ -299,6 +301,36 @@ AS_IF([test "x$enable_gui" != xno], [
 	enable_gui=no
 ])
 AM_CONDITIONAL([ENABLE_GUI], [test "x$enable_gui" != xno])
+
+# Check for AppIndicator support in GUI status icon
+AC_MSG_CHECKING([whether to enable AppIndicator support])
+AC_ARG_ENABLE([appindicator], [AC_HELP_STRING([--enable-appindicator],
+	[use Ayatana AppIndicator for the GUI status icon])],
+	[enable_appindicator=$enableval],[enable_appindicator=maybe])
+AS_IF([test "x$enable_gui" = xno], [
+	AC_MSG_RESULT([no])
+	enable_appindicator=no
+], [test "x$enable_appindicator" != xno], [
+	AS_IF([test "x$have_appindicator" = xyes], [
+		AC_DEFINE([ENABLE_APPINDICATOR], 1,
+			[Define to 1 to use Ayatana AppIndicator])
+		AC_MSG_RESULT([yes])
+		enable_appindicator=yes
+	], [
+		AC_MSG_RESULT([missing dependencies])
+		AS_IF([test "x$enable_appindicator" = xyes], [
+			AC_MSG_ERROR([missing dependencies for AppIndicator])
+		])
+		enable_appindicator=no
+	])
+], [
+	AC_MSG_RESULT([no])
+	enable_appindicator=no
+])
+AS_IF([test "x$enable_appindicator" = xno], [
+	APPINDICATOR_CFLAGS=""
+	APPINDICATOR_LIBS=""
+])
 
 # Check for Ubuntu icons
 AC_MSG_CHECKING([whether to enable Ubuntu icons])
@@ -386,6 +418,7 @@ echo "
     CoreLocation (macOS):	${enable_corelocation}
 
     GUI:		${enable_gui}
+    AppIndicator:	${enable_appindicator}
     Ubuntu icons:	${enable_ubuntu}
     systemd units:	${enable_systemd} ${systemduserunitdir}
     AppArmor profile:   ${enable_apparmor}

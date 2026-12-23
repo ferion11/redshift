@@ -1,25 +1,18 @@
 
 if ENABLE_GUI
-redshift_gtk_PYTHON = \
-	__init__.py \
-	controller.py \
-	statusicon.py \
-	utils.py
-nodist_redshift_gtk_PYTHON = \
-	defs.py
-redshift_gtkdir = $(pythondir)/redshift_gtk
-
-bin_SCRIPTS = redshift-gtk
+bin_PROGRAMS = redshift-gtk
 endif
 
-EXTRA_DIST = defs.py.in redshift-gtk.in
-CLEANFILES = defs.py redshift-gtk
+localedir = $(datadir)/locale
+AM_CPPFLAGS = \
+	-DLOCALEDIR=\"$(localedir)\" \
+	-DBINDIR=\"$(bindir)\"
 
+redshift_gtk_SOURCES = \
+	autostart.c autostart.h \
+	controller.c controller.h \
+	redshift-gtk.c \
+	statusicon.c statusicon.h
 
-# Local python definitions
-defs.py: defs.py.in
-	$(AM_V_GEN)sed -e "s|\@bindir\@|$(bindir)|g" \
-		-e "s|\@localedir\@|$(localedir)|g" $< > $@
-
-redshift-gtk: redshift-gtk.in
-	$(AM_V_GEN)sed -e "s|\@pythondir\@|$(pythondir)|g" $< > $@
+redshift_gtk_CFLAGS = $(GTK_CFLAGS) $(APPINDICATOR_CFLAGS)
+redshift_gtk_LDADD = @LIBINTL@ $(GTK_LIBS) $(APPINDICATOR_LIBS)

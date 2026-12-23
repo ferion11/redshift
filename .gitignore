@@ -112,9 +112,7 @@ m4/lt~obsolete.m4
 /data/systemd/redshift-gtk.service
 /m4
 /src/redshift
-/src/redshift-gtk/defs.py
 /src/redshift-gtk/redshift-gtk
-/src/redshift-gtk/__pycache__/
 
 # gettext
 /po/POTFILES
