@@ -39,6 +39,7 @@
 
 #include "autostart.h"
 #include "controller.h"
+#include "paths.h"
 #include "statusicon.h"
 
 #define ICON_ON   "redshift-status-on"
@@ -444,6 +445,11 @@ status_icon_new(controller_t *controller)
 	icon->indicator = app_indicator_new(
 		"redshift", ICON_ON,
 		APP_INDICATOR_CATEGORY_APPLICATION_STATUS);
+	if (paths_get_icondir() != NULL) {
+		/* The icons are loaded by the desktop. */
+		app_indicator_set_icon_theme_path(
+			icon->indicator, paths_get_icondir());
+	}
 	app_indicator_set_status(icon->indicator, APP_INDICATOR_STATUS_ACTIVE);
 	app_indicator_set_menu(icon->indicator, GTK_MENU(icon->menu));
 #else

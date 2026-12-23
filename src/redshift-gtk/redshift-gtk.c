@@ -31,6 +31,7 @@
 #include <gtk/gtk.h>
 
 #include "controller.h"
+#include "paths.h"
 #include "statusicon.h"
 
 
@@ -60,10 +61,13 @@ int
 main(int argc, char *argv[])
 {
 #ifdef ENABLE_NLS
-	bindtextdomain(PACKAGE, LOCALEDIR);
+	bindtextdomain(PACKAGE, paths_get_localedir());
 	bind_textdomain_codeset(PACKAGE, "UTF-8");
 	textdomain(PACKAGE);
 #endif
+
+	/* The program can have another file name in an AppImage. */
+	g_set_prgname("redshift-gtk");
 
 	gboolean have_display = gtk_init_check(&argc, &argv);
 

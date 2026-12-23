@@ -33,6 +33,7 @@
 #include <glib-unix.h>
 
 #include "controller.h"
+#include "paths.h"
 
 /* Only the end of the error output is kept, since the child process (and its
    hooks) can run for a long time. */
@@ -263,7 +264,7 @@ controller_t *
 controller_new(char **args, GError **error)
 {
 	GPtrArray *argv = g_ptr_array_new();
-	g_ptr_array_add(argv, BINDIR "/redshift");
+	g_ptr_array_add(argv, (char *)paths_get_redshift());
 	if (!g_strv_contains((const char * const *)args, "-v")) {
 		g_ptr_array_add(argv, "-v");
 	}

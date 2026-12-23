@@ -11,6 +11,7 @@ AM_CPPFLAGS = \
 redshift_gtk_SOURCES = \
 	autostart.c autostart.h \
 	controller.c controller.h \
+	paths.c paths.h \
 	redshift-gtk.c \
 	statusicon.c statusicon.h
 

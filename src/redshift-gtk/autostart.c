@@ -25,11 +25,13 @@
 
 #include <errno.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include <glib.h>
 #include <glib/gstdio.h>
 
 #include "autostart.h"
+#include "paths.h"
 
 #define REDSHIFT_DESKTOP  "redshift-gtk.desktop"
 
@@ -72,6 +74,27 @@ load_desktop_file(const char *autostart_path, GError **error)
 	}
 
 	return file;
+}
+
+/* Set the command of the desktop file to the given program. */
+static void
+set_command(GKeyFile *file, const char *program)
+{
+	/* Quote the argument as defined by the desktop entry specification. */
+	GString *command = g_string_new("\"");
+	for (const char *c = program; *c != '\0'; c++) {
+		if (strchr("\"`$\\", *c) != NULL) {
+			g_string_append_c(command, '\\');
+		} else if (*c == '%') {
+			g_string_append_c(command, '%');
+		}
+		g_string_append_c(command, *c);
+	}
+	g_string_append_c(command, '"');
+
+	g_key_file_set_string(file, G_KEY_FILE_DESKTOP_GROUP,
+			      G_KEY_FILE_DESKTOP_KEY_EXEC, command->str);
+	g_string_free(command, TRUE);
 }
 
 /* Return whether the autostart setting can be changed. */
@@ -122,6 +145,11 @@ autostart_set(gboolean active, GError **error)
 			       KEY_HIDDEN, !active);
 	g_key_file_set_boolean(file, G_KEY_FILE_DESKTOP_GROUP,
 			       KEY_GNOME_ENABLED, active);
+
+	/* An AppImage is not installed so its path has to be used. */
+	char *appimage = paths_get_appimage();
+	if (appimage != NULL) set_command(file, appimage);
+	g_free(appimage);
 
 	char *dir = g_path_get_dirname(path);
 	gboolean r = g_mkdir_with_parents(dir, 0700) == 0;
