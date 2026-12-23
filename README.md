@@ -6,7 +6,7 @@ Redshift adjusts the color temperature of your screen according to
 your surroundings. This may help your eyes hurt less if you are
 working in front of the screen at night.
 
-README versions: [latest](https://github.com/jonls/redshift/blob/master/README.md) | [1.12](https://github.com/jonls/redshift/blob/v1.12/README.md) | [1.11](https://github.com/jonls/redshift/blob/v1.11/README.md)
+README versions: [latest](https://github.com/jonls/redshift/blob/master/README.md) | [1.13](https://github.com/ferion11/redshift/blob/v1.13/README.md) | [1.12](https://github.com/jonls/redshift/blob/v1.12/README.md) | [1.11](https://github.com/jonls/redshift/blob/v1.11/README.md)
 
 ![Redshift logo](http://jonls.dk/assets/redshift-icon-256.png)
 
