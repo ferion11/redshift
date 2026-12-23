@@ -11,7 +11,7 @@ The bootstrap script will use autotools to set up the build environment
 and create the `configure` script.
 
 Use `./configure --help` for options. Use `--prefix` to make an install in
-your home directory. This is necessary to test python scripts. The systemd
+your home directory. This is necessary to test redshift-gtk. The systemd
 user unit directory should be set to avoid writing to the system location.
 
 Systemd will look for the unit files in `~/.config/systemd/user` so this
@@ -38,7 +38,7 @@ prefix directory run:
 $ make install
 ```
 
-You can now run the python script. Example:
+You can now run redshift-gtk. Example:
 
 ``` shell
 $ $HOME/redshift/root/bin/redshift-gtk
@@ -55,8 +55,8 @@ Dependencies
 * libX11, libXxf86vm (Optional, for VidMode support)
 * Glib 2 (Optional, for GeoClue2 support)
 
-* python3, pygobject, pyxdg (Optional, for GUI support)
-* appindicator (Optional, for Ubuntu-style GUI status icon)
+* GTK+ 3 (Optional, for GUI support)
+* libayatana-appindicator (Optional, for Ubuntu-style GUI status icon)
 
 Ubuntu users will find all these dependencies in the packages listed in ``.travis.yml``.
 
