@@ -18,8 +18,8 @@ as `redshift-gtk` instead of `redshift` for a graphical status icon.
 Build status
 ------------
 
-[![Build Status](https://travis-ci.org/jonls/redshift.svg?branch=master)](https://travis-ci.org/jonls/redshift)
-[![Build Status](https://ci.appveyor.com/api/projects/status/github/jonls/redshift?branch=master&svg=true)](https://ci.appveyor.com/project/jonls/redshift)
+[![CI](https://github.com/ferion11/redshift/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/ferion11/redshift/actions/workflows/ci.yml)
+[![AppImage](https://github.com/ferion11/redshift/actions/workflows/appimage.yml/badge.svg?branch=master)](https://github.com/ferion11/redshift/actions/workflows/appimage.yml)
 
 Technical Details (Gamma Ramps)
 -------------------------------
@@ -163,9 +163,14 @@ describing you problem.
 Latest builds from master branch
 --------------------------------
 
-- [Ubuntu PPA](https://launchpad.net/~dobey/+archive/ubuntu/redshift-daily/+packages) (`sudo add-apt-repository ppa:dobey/redshift-daily`)
-- [Windows x86_64](https://ci.appveyor.com/api/projects/jonls/redshift/artifacts/redshift-windows-x86_64.zip?branch=master&job=Environment%3A+arch%3Dx86_64&pr=false)
-- [Windows x86](https://ci.appveyor.com/api/projects/jonls/redshift/artifacts/redshift-windows-i686.zip?branch=master&job=Environment%3A+arch%3Di686&pr=false)
+These are development builds for testing and not stable releases.
+
+- [Linux x86_64 (AppImage)](https://github.com/ferion11/redshift/releases/tag/continuous-master):
+  Make the file executable and run it to start `redshift-gtk`. Options of
+  `redshift` can be added. Requires glibc 2.35 or newer and X11.
+- [Windows](https://github.com/ferion11/redshift/actions/workflows/ci.yml?query=branch%3Amaster):
+  Open the latest run and download the file from the _Artifacts_ section
+  (requires a GitHub account).
 
 Contributing / Building from source
 -----------------------------------

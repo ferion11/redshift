@@ -6,6 +6,9 @@ Unreleased
 - redshift-gtk: Rewritten in C. Python, PyGObject and PyXDG are no longer
   needed. AppIndicator support is selected at compile time with
   `--enable-appindicator`.
+- redshift-gtk: Find redshift, translations and icons when the installation was
+  moved to another location.
+- An AppImage for testing is published for every change of the master branch.
 - redshift-gtk: Use Ayatana AppIndicator instead of the deprecated
   libappindicator.
 - AppArmor: Allow hooks and the old configuration file path, and do not

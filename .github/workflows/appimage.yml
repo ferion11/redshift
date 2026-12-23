@@ -1,0 +1,101 @@
+# Development AppImage (x86_64). Every push to master is published as the
+# "continuous-master" pre-release, which replaces the previous one. For pull
+# requests the AppImage is only built and tested.
+name: AppImage
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Runs on master wait for each other so that publishing is never interrupted.
+# If there are several, only the newest one is kept waiting.
+concurrency:
+  group: appimage-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RELEASE_TAG: continuous-master
+
+jobs:
+  build:
+    name: Build
+    # The AppImage needs the glibc version of this system or newer, so use the
+    # oldest one that is available.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake libtool autopoint gettext \
+            intltool pkg-config dpkg-dev file libdrm-dev libxcb1-dev \
+            libxcb-randr0-dev libx11-dev libxxf86vm-dev libglib2.0-dev \
+            libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev \
+            xvfb xauth dbus
+      - name: Build
+        env:
+          REDSHIFT_OUT: ${{ runner.temp }}/appimage
+          UPDATE_INFORMATION: gh-releases-zsync|${{ github.repository_owner }}|${{ github.event.repository.name }}|${{ env.RELEASE_TAG }}|redshift-git-*-x86_64.AppImage.zsync
+        run: contrib/appimage/build.sh
+      - name: Test
+        run: |
+          xvfb-run -a dbus-run-session -- contrib/appimage/smoke-test.sh \
+            "$RUNNER_TEMP"/appimage/dist/redshift-*.AppImage
+      - uses: actions/upload-artifact@v7
+        with:
+          name: redshift-appimage
+          path: ${{ runner.temp }}/appimage/dist/
+          if-no-files-found: error
+
+  publish:
+    name: Publish pre-release
+    needs: build
+    if: >-
+      github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/master' &&
+      github.repository == 'ferion11/redshift'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: redshift-appimage
+          path: dist
+      - name: Replace pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          short=${GITHUB_SHA::7}
+          cat > notes.md <<EOF
+          Automated development build for testing, **not a stable release**.
+
+          - Commit: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA
+          - Built: $(date -u '+%Y-%m-%d %H:%M UTC')
+          - Changes: [NEWS]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/NEWS.md)
+
+          Requires x86_64, glibc 2.35 or newer and X11. Color adjustment does
+          not work in Wayland sessions.
+
+          \`\`\`
+          chmod +x redshift-git-g$short-x86_64.AppImage
+          ./redshift-git-g$short-x86_64.AppImage
+          \`\`\`
+
+          This starts the status icon. Options of \`redshift\` can be added,
+          for example \`-l 12.3:-45.6\` to set the location.
+          EOF
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release delete "$RELEASE_TAG" --cleanup-tag --yes
+          fi
+          gh release create "$RELEASE_TAG" dist/* \
+            --prerelease --latest=false \
+            --target "$GITHUB_SHA" \
+            --title "Development build ($short)" \
+            --notes-file notes.md
