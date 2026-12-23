@@ -44,6 +44,9 @@ You can now run redshift-gtk. Example:
 $ $HOME/redshift/root/bin/redshift-gtk
 ```
 
+To build an AppImage from the current commit on Debian or Ubuntu, run
+`contrib/appimage/build.sh`.
+
 
 Dependencies
 ------------
@@ -58,7 +61,8 @@ Dependencies
 * GTK+ 3 (Optional, for GUI support)
 * libayatana-appindicator (Optional, for Ubuntu-style GUI status icon)
 
-Ubuntu users will find all these dependencies in the packages listed in ``.travis.yml``.
+Ubuntu users will find all these dependencies in the packages listed in
+``.github/workflows/ci.yml``.
 
 
 Coding style for C code

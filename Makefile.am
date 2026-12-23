@@ -128,11 +128,13 @@ EXTRA_DIST = \
 	$(APPDATA_IN_FILES) \
 	$(APPARMOR_IN_FILES)
 
+# The lock file is created by the version of intltool in Debian and Ubuntu.
 CLEANFILES = \
 	$(desktop_DATA) \
 	$(systemduserunit_DATA) \
 	$(appdata_DATA) \
-	$(apparmor_DATA)
+	$(apparmor_DATA) \
+	po/.intltool-merge-cache.lock
 
 
 # Update PO translations

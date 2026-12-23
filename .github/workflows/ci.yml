@@ -1,0 +1,129 @@
+# Build and test on all supported platforms.
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux (${{ matrix.cc }}, ${{ matrix.appindicator }}-appindicator)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - cc: gcc
+            appindicator: enable
+          - cc: clang
+            appindicator: enable
+          - cc: gcc
+            appindicator: disable
+    env:
+      CC: ${{ matrix.cc }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake libtool autopoint gettext \
+            intltool pkg-config clang libdrm-dev libxcb1-dev \
+            libxcb-randr0-dev libx11-dev libxxf86vm-dev libglib2.0-dev \
+            libgtk-3-dev libayatana-appindicator3-dev
+      - name: Configure
+        run: |
+          ./bootstrap
+          ./configure --prefix="$RUNNER_TEMP/root" \
+            --enable-drm --enable-randr --enable-vidmode --enable-geoclue2 \
+            --enable-gui --${{ matrix.appindicator }}-appindicator \
+            --enable-apparmor \
+            --with-systemduserunitdir="$RUNNER_TEMP/root/systemd"
+      - name: Build and install
+        run: make -j"$(nproc)" install
+      - name: Test
+        run: contrib/ci-test.sh "$RUNNER_TEMP/root/bin/redshift"
+      - name: Check source distribution
+        run: make -j"$(nproc)" distcheck
+
+  windows:
+    name: Windows (${{ matrix.arch }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            msystem: MINGW64
+          - arch: i686
+            msystem: MINGW32
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Keep line endings
+        shell: bash
+        run: git config --global core.autocrlf input
+      - uses: actions/checkout@v7
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: ${{ matrix.msystem }}
+          update: true
+          install: >-
+            autotools
+            gettext-devel
+            intltool
+            make
+            pkgconf
+            zip
+            mingw-w64-${{ matrix.arch }}-gcc
+      - name: Configure
+        run: |
+          ./bootstrap
+          ./configure --prefix="$PWD/root" --host=${{ matrix.arch }}-w64-mingw32 \
+            --disable-drm --disable-randr --disable-vidmode --enable-wingdi \
+            --disable-quartz --disable-geoclue2 --disable-corelocation \
+            --disable-gui --disable-ubuntu --disable-nls
+      - name: Build and install
+        run: make -j"$(nproc)" install
+      - name: Test
+        run: contrib/ci-test.sh root/bin/redshift.exe
+      - name: Collect files
+        run: |
+          mkdir dist
+          cp root/bin/redshift.exe redshift.conf.sample dist/
+          cp README.md dist/README.txt
+          cp NEWS.md dist/NEWS.txt
+          cp COPYING dist/COPYING.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: redshift-windows-${{ matrix.arch }}
+          path: dist
+          if-no-files-found: error
+
+  macos:
+    name: macOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install dependencies
+        run: |
+          brew update
+          brew install autoconf automake libtool gettext intltool pkgconf gtk+3
+      - name: Configure
+        run: |
+          ./bootstrap
+          ./configure --prefix="$RUNNER_TEMP/root" \
+            --enable-corelocation --enable-quartz --enable-gui
+      - name: Build and install
+        run: make -j"$(sysctl -n hw.ncpu)" install
+      - name: Test
+        run: contrib/ci-test.sh "$RUNNER_TEMP/root/bin/redshift"
