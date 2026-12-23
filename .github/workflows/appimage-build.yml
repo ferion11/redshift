@@ -1,0 +1,50 @@
+# Build and test the AppImage (x86_64). Used by appimage.yml (development
+# builds) and release.yml. The result is the artifact "redshift-appimage".
+name: AppImage build
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Version in the file name (default is git-g<commit>)
+        type: string
+        default: ''
+      update_information:
+        description: AppImage update information
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  appimage:
+    name: AppImage (x86_64)
+    # The AppImage needs the glibc version of this system or newer, so use the
+    # oldest one that is available.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake libtool autopoint gettext \
+            intltool pkg-config dpkg-dev file libdrm-dev libxcb1-dev \
+            libxcb-randr0-dev libx11-dev libxxf86vm-dev libglib2.0-dev \
+            libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev \
+            xvfb xauth dbus
+      - name: Build
+        env:
+          REDSHIFT_OUT: ${{ runner.temp }}/appimage
+          REDSHIFT_VERSION: ${{ inputs.version }}
+          UPDATE_INFORMATION: ${{ inputs.update_information }}
+        run: contrib/appimage/build.sh
+      - name: Test
+        run: |
+          xvfb-run -a dbus-run-session -- contrib/appimage/smoke-test.sh \
+            "$RUNNER_TEMP"/appimage/dist/redshift-*.AppImage
+      - uses: actions/upload-artifact@v7
+        with:
+          name: redshift-appimage
+          path: ${{ runner.temp }}/appimage/dist/
+          if-no-files-found: error

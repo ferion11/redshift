@@ -1,0 +1,93 @@
+# Publish a release when a tag vX.Y or vX.Y.Z is pushed: the AppImage for Linux
+# and the programs for Windows, with the notes from NEWS.md. The tag must match
+# the version in configure.ac.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Check version and notes
+    if: github.repository == 'ferion11/redshift'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check
+        id: check
+        run: |
+          version=$(contrib/release/version.sh "$GITHUB_REF_NAME")
+          contrib/release/notes.sh "$version" > notes.md
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: notes.md
+          if-no-files-found: error
+
+  appimage:
+    name: Linux
+    needs: version
+    uses: ./.github/workflows/appimage-build.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      update_information: gh-releases-zsync|${{ github.repository_owner }}|${{ github.event.repository.name }}|latest|redshift-*-x86_64.AppImage.zsync
+
+  windows:
+    name: Windows
+    needs: version
+    uses: ./.github/workflows/windows-build.yml
+
+  publish:
+    name: Publish release
+    needs: [version, appimage, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+      - name: Collect files
+        run: |
+          mkdir dist
+          cp artifacts/redshift-appimage/* dist/
+          for arch in x86_64 i686; do
+            name=redshift-$VERSION-windows-$arch
+            mv "artifacts/redshift-windows-$arch" "$name"
+            zip -r "dist/$name.zip" "$name"
+          done
+          ls -l dist
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          {
+            cat <<EOF
+          ### Downloads
+
+          - **Linux** (x86_64, glibc 2.35 or newer, X11): \`redshift-$VERSION-x86_64.AppImage\`. Make it executable and run it to start the status icon.
+          - **Windows** (command line only): \`redshift-$VERSION-windows-x86_64.zip\` (64-bit) or \`redshift-$VERSION-windows-i686.zip\` (32-bit)
+
+          ### Changes
+
+          EOF
+            cat artifacts/release-notes/notes.md
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --verify-tag --latest \
+            --title "Redshift $VERSION" \
+            --notes-file notes.md

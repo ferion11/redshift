@@ -24,33 +24,10 @@ env:
 jobs:
   build:
     name: Build
-    # The AppImage needs the glibc version of this system or newer, so use the
-    # oldest one that is available.
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y autoconf automake libtool autopoint gettext \
-            intltool pkg-config dpkg-dev file libdrm-dev libxcb1-dev \
-            libxcb-randr0-dev libx11-dev libxxf86vm-dev libglib2.0-dev \
-            libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev \
-            xvfb xauth dbus
-      - name: Build
-        env:
-          REDSHIFT_OUT: ${{ runner.temp }}/appimage
-          UPDATE_INFORMATION: gh-releases-zsync|${{ github.repository_owner }}|${{ github.event.repository.name }}|${{ env.RELEASE_TAG }}|redshift-git-*-x86_64.AppImage.zsync
-        run: contrib/appimage/build.sh
-      - name: Test
-        run: |
-          xvfb-run -a dbus-run-session -- contrib/appimage/smoke-test.sh \
-            "$RUNNER_TEMP"/appimage/dist/redshift-*.AppImage
-      - uses: actions/upload-artifact@v7
-        with:
-          name: redshift-appimage
-          path: ${{ runner.temp }}/appimage/dist/
-          if-no-files-found: error
+    uses: ./.github/workflows/appimage-build.yml
+    with:
+      # The tag is the same as RELEASE_TAG, which cannot be used here.
+      update_information: gh-releases-zsync|${{ github.repository_owner }}|${{ github.event.repository.name }}|continuous-master|redshift-git-*-x86_64.AppImage.zsync
 
   publish:
     name: Publish pre-release

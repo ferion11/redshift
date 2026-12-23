@@ -55,59 +55,8 @@ jobs:
         run: make -j"$(nproc)" distcheck
 
   windows:
-    name: Windows (${{ matrix.arch }})
-    runs-on: windows-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: x86_64
-            msystem: MINGW64
-          - arch: i686
-            msystem: MINGW32
-    defaults:
-      run:
-        shell: msys2 {0}
-    steps:
-      - name: Keep line endings
-        shell: bash
-        run: git config --global core.autocrlf input
-      - uses: actions/checkout@v7
-      - uses: msys2/setup-msys2@v2
-        with:
-          msystem: ${{ matrix.msystem }}
-          update: true
-          install: >-
-            autotools
-            gettext-devel
-            intltool
-            make
-            pkgconf
-            zip
-            mingw-w64-${{ matrix.arch }}-gcc
-      - name: Configure
-        run: |
-          ./bootstrap
-          ./configure --prefix="$PWD/root" --host=${{ matrix.arch }}-w64-mingw32 \
-            --disable-drm --disable-randr --disable-vidmode --enable-wingdi \
-            --disable-quartz --disable-geoclue2 --disable-corelocation \
-            --disable-gui --disable-ubuntu --disable-nls
-      - name: Build and install
-        run: make -j"$(nproc)" install
-      - name: Test
-        run: contrib/ci-test.sh root/bin/redshift.exe
-      - name: Collect files
-        run: |
-          mkdir dist
-          cp root/bin/redshift.exe redshift.conf.sample dist/
-          cp README.md dist/README.txt
-          cp NEWS.md dist/NEWS.txt
-          cp COPYING dist/COPYING.txt
-      - uses: actions/upload-artifact@v7
-        with:
-          name: redshift-windows-${{ matrix.arch }}
-          path: dist
-          if-no-files-found: error
+    name: Windows
+    uses: ./.github/workflows/windows-build.yml
 
   macos:
     name: macOS

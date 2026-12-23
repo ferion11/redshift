@@ -160,6 +160,18 @@ Please go to [the issue tracker](https://github.com/jonls/redshift/issues) and
 check if your issue has already been reported. If not, please open a new issue
 describing you problem.
 
+Releases
+--------
+
+The [latest release](https://github.com/ferion11/redshift/releases/latest)
+provides these files:
+
+- `redshift-*-x86_64.AppImage`: Linux x86_64. Make the file executable and run
+  it to start `redshift-gtk`. Options of `redshift` can be added. Requires
+  glibc 2.35 or newer and X11.
+- `redshift-*-windows-x86_64.zip` and `redshift-*-windows-i686.zip`: Windows
+  64-bit and 32-bit. Command line program only.
+
 Latest builds from master branch
 --------------------------------
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build redshift and redshift-gtk from the current commit and package them as
-# an x86_64 AppImage. Used by .github/workflows/appimage.yml and can be run
-# locally in the same way. Requires a Debian or Ubuntu system with the
+# an x86_64 AppImage. Used by .github/workflows/appimage-build.yml and can be
+# run locally in the same way. Requires a Debian or Ubuntu system with the
 # dependencies listed in the workflow.
 #
 # Nothing is written to the source tree. The AppImage is placed in

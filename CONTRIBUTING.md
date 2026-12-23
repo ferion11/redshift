@@ -142,15 +142,18 @@ Creating a new release
 3. Apply any bugfixes for release
 4. Import updated translations from launchpad and commit. Remember to update
    `po/LINGUAS` if new languages were added
-5. Update version in `configure.ac` and create entry in NEWS
+5. Update version in `configure.ac` and `contrib/redshift.spec`, and rename the
+   section `Unreleased` in `NEWS.md` to `vX.Y (YYYY-MM-DD)`
 6. Run `make distcheck`
-7. Commit and tag release (`vX.Y` or `vX.Y.Z`)
-8. Push tag to Github and also upload source dist file to Github
+7. Check that `contrib/release/version.sh vX.Y` accepts the version and that
+   `contrib/release/notes.sh X.Y` prints the release notes
+8. Commit, and wait until all builds of the commit have passed on Github
+9. Tag release (`git tag -a vX.Y` or `vX.Y.Z`) and push the tag to Github
 
-Also remember to check before release that
-
-* Windows build is ok
-* Build files for distributions are updated
+Pushing a tag `v*` starts `.github/workflows/release.yml`. It builds the
+AppImage and the Windows programs and publishes them as a Github release with
+the notes from `NEWS.md`. It fails before building anything if the tag does not
+match the version in `configure.ac` or has no section in `NEWS.md`.
 
 
 Build Fedora RPMs
