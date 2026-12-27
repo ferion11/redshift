@@ -1,4 +1,4 @@
-/* gamma-wl.c -- Wayland gamma adjustment header
+/* gamma-wl.c -- Wayland gamma adjustment source
    This file is part of Redshift.
 
    Redshift is free software: you can redistribute it and/or modify
@@ -58,9 +58,9 @@ typedef struct {
 	struct wl_callback *callback;
 	uint32_t gamma_control_manager_id;
 	struct zwlr_gamma_control_manager_v1 *gamma_control_manager;
-	int num_outputs;
 	struct wl_list outputs;
 	char *output_name_pattern;
+	int num_failed; /* Outputs that failed in the previous adjustment */
 } wayland_state_t;
 
 struct output {
@@ -86,6 +86,18 @@ static bool output_is_enabled(const wayland_state_t *state, const struct output 
 	return false;
 }
 
+static void
+output_free(struct output *output)
+{
+	if (output->gamma_control) {
+		zwlr_gamma_control_v1_destroy(output->gamma_control);
+	}
+	wl_output_destroy(output->output);
+	wl_list_remove(&output->link);
+	free(output->name);
+	free(output);
+}
+
 static int
 wayland_init(wayland_state_t **state)
 {
@@ -96,30 +108,6 @@ wayland_init(wayland_state_t **state)
 	memset(*state, 0, sizeof **state);
 	wl_list_init(&(*state)->outputs);
 	return 0;
-}
-
-static void
-registry_global(void *data, struct wl_registry *registry, uint32_t id, const char *interface, uint32_t version)
-{
-	wayland_state_t *state = data;
-
-	if (strcmp(interface, "zwlr_gamma_control_manager_v1") == 0) {
-		state->gamma_control_manager_id = id;
-		state->gamma_control_manager = wl_registry_bind(registry, id, &zwlr_gamma_control_manager_v1_interface, 1);
-	} else if (strcmp(interface, "wl_output") == 0) {
-		state->num_outputs++;
-		struct output *output = malloc(sizeof(struct output));
-		if (output == NULL) {
-			fprintf(stderr, _("Failed to allocate memory\n"));
-			return;
-		}
-		output->name = NULL;
-		output->global_id = id;
-		output->output = wl_registry_bind(registry, id, &wl_output_interface, 4);
-		output->gamma_control = NULL;
-		output->gamma_size = 0;
-		wl_list_insert(&state->outputs, &output->link);
-	}
 }
 
 static void output_geometry(
@@ -157,11 +145,9 @@ static void output_scale(void *data, struct wl_output *wl_output, int scale) {
 }
 
 static void output_name(void *data, struct wl_output *wl_output, const char *name) {
-	struct output *state = data;
-	if ((state->name = strdup(name)) == NULL) {
-		fprintf(stderr, "Failed to allocate memory.\n");
-		exit(EXIT_FAILURE);
-	}
+	struct output *output = data;
+	free(output->name);
+	output->name = strdup(name);
 }
 
 static void output_description(void *data, struct wl_output *wl_output, const char *description) {
@@ -178,29 +164,46 @@ static const struct wl_output_listener output_listener = {
 };
 
 static void
+registry_global(void *data, struct wl_registry *registry, uint32_t id, const char *interface, uint32_t version)
+{
+	wayland_state_t *state = data;
+
+	if (strcmp(interface, "zwlr_gamma_control_manager_v1") == 0) {
+		if (state->gamma_control_manager) return;
+		state->gamma_control_manager_id = id;
+		state->gamma_control_manager = wl_registry_bind(registry, id, &zwlr_gamma_control_manager_v1_interface, 1);
+	} else if (strcmp(interface, "wl_output") == 0) {
+		struct output *output = malloc(sizeof(struct output));
+		if (output == NULL) {
+			fprintf(stderr, _("Failed to allocate memory\n"));
+			return;
+		}
+		output->name = NULL;
+		output->global_id = id;
+		/* The name of the output is available from version 4. */
+		output->output = wl_registry_bind(registry, id, &wl_output_interface, version < 4 ? version : 4);
+		output->gamma_control = NULL;
+		output->gamma_size = 0;
+		wl_output_add_listener(output->output, &output_listener, output);
+		wl_list_insert(&state->outputs, &output->link);
+	}
+}
+
+static void
 registry_global_remove(void *data, struct wl_registry *registry, uint32_t id)
 {
 	wayland_state_t *state = data;
 
-	if (state->gamma_control_manager_id == id) {
-		fprintf(stderr, _("The zwlr_gamma_control_manager_v1 was removed\n"));
-		exit(EXIT_FAILURE);
+	if (state->gamma_control_manager && state->gamma_control_manager_id == id) {
+		zwlr_gamma_control_manager_v1_destroy(state->gamma_control_manager);
+		state->gamma_control_manager = NULL;
+		return;
 	}
 
 	struct output *output;
 	wl_list_for_each(output, &state->outputs, link) {
 		if (output->global_id == id) {
-			if (output->gamma_control) {
-				zwlr_gamma_control_v1_destroy(output->gamma_control);
-				output->gamma_control = NULL;
-			}
-			wl_output_destroy(output->output);
-
-			state->num_outputs--;
-			wl_list_remove(&output->link);
-			free(output->name);
-			free(output);
-
+			output_free(output);
 			return;
 		}
 	}
@@ -236,63 +239,37 @@ wayland_start(wayland_state_t *state)
 {
 	state->display = wl_display_connect(NULL);
 	if (!state->display) {
-		fputs(_("Could not connect to wayland display, exiting.\n"), stderr);
+		fputs(_("Could not connect to a Wayland compositor.\n"), stderr);
 		return -1;
 	}
 	state->registry = wl_display_get_registry(state->display);
 
 	wl_registry_add_listener(state->registry, &registry_listener, state);
 
-	wl_display_roundtrip(state->display);
-	struct output *output;
-	wl_list_for_each(output, &state->outputs, link) {
-		wl_output_add_listener(output->output, &output_listener, output);
-	}
-	wl_display_roundtrip(state->display);
-	struct output *tmp;
-	wl_list_for_each_safe(output, tmp, &state->outputs, link) {
-		if (output_is_enabled(state, output)) {
-			continue;
-		}
-		if (output->name) {
-			fprintf(stderr, "%s: %s\n",
-			          _("Disabling output due to configuration"),
-			          output->name);
-		} else {
-			fprintf(stderr, _("Disabling output due to configuration\n"));
-		}
-		if (output->gamma_control) {
-			zwlr_gamma_control_v1_destroy(output->gamma_control);
-			output->gamma_control = NULL;
-		}
-		wl_output_destroy(output->output);
-		wl_list_remove(&output->link);
-		free(output->name);
-		free(output);
+	/* The first roundtrip gets the outputs and the second one their names. */
+	if (wl_display_roundtrip(state->display) < 0 ||
+	    wl_display_roundtrip(state->display) < 0) {
+		fputs(_("The connection to the Wayland compositor failed.\n"), stderr);
+		return -1;
 	}
 	if (!state->gamma_control_manager) {
-		fprintf(stderr, _("Could not control gamma, exiting.\n"));
+		fputs(_("The Wayland compositor does not support gamma adjustment"
+			" (zwlr_gamma_control_manager_v1).\n"), stderr);
 		return -1;
 	}
-	if (state->num_outputs > 0 && wl_list_empty(&state->outputs)) {
-		fprintf(stderr, _("No outputs available, exiting.\n"));
-		return -1;
+
+	/* It may still be connected later. */
+	int num_enabled = 0;
+	struct output *output;
+	wl_list_for_each(output, &state->outputs, link) {
+		if (output_is_enabled(state, output)) num_enabled += 1;
+	}
+	if (state->output_name_pattern && num_enabled == 0) {
+		fprintf(stderr, _("No output matches `%s'.\n"),
+			state->output_name_pattern);
 	}
 
 	return 0;
-}
-
-static void
-wayland_restore(wayland_state_t *state)
-{
-	struct output *output;
-	wl_list_for_each(output, &state->outputs, link) {
-		if (output->gamma_control) {
-			zwlr_gamma_control_v1_destroy(output->gamma_control);
-			output->gamma_control = NULL;
-		}
-	}
-	wl_display_flush(state->display);
 }
 
 static void
@@ -305,20 +282,13 @@ wayland_free(wayland_state_t *state)
 		ret = wl_display_dispatch(state->display);
 	}
 	if (state->callback) {
-		fprintf(stderr, _("Ignoring error on wayland connection while waiting to disconnect: %d\n"), ret);
+		fprintf(stderr, _("The connection to the Wayland compositor failed.\n"));
 		wl_callback_destroy(state->callback);
 	}
 
 	struct output *output, *tmp;
 	wl_list_for_each_safe(output, tmp, &state->outputs, link) {
-		if (output->gamma_control) {
-			zwlr_gamma_control_v1_destroy(output->gamma_control);
-			output->gamma_control = NULL;
-		}
-		wl_output_destroy(output->output);
-		wl_list_remove(&output->link);
-		free(output->name);
-		free(output);
+		output_free(output);
 	}
 
 	if (state->gamma_control_manager) {
@@ -331,6 +301,7 @@ wayland_free(wayland_state_t *state)
 		wl_display_disconnect(state->display);
 	}
 
+	free(state->output_name_pattern);
 	free(state);
 }
 
@@ -347,12 +318,13 @@ static int
 wayland_set_option(wayland_state_t *state, const char *key, const char *value)
 {
 	if (strcasecmp(key, "output") == 0) {
+		free(state->output_name_pattern);
 		if (!(state->output_name_pattern = strdup(value))) {
 			fprintf(stderr, _("Failed to allocate memory\n"));
 			return -1;
 		}
 	} else {
-		fprintf(stderr, "%s: `%s'.\n", _("Unknown method parameter"), key);
+		fprintf(stderr, _("Unknown method parameter: `%s'.\n"), key);
 		return -1;
 	}
 	return 0;
@@ -370,6 +342,7 @@ static const struct wl_callback_listener callback_listener = {
 	callback_done
 };
 
+/* The protocol cannot read the current ramps, so preserve is ignored. */
 static int
 wayland_set_temperature(
 	wayland_state_t *state, const color_setting_t *setting, int preserve)
@@ -384,12 +357,18 @@ wayland_set_temperature(
 		ret = wl_display_dispatch(state->display);
 	}
 	if (ret < 0) {
-		fprintf(stderr, _("The Wayland connection experienced a fatal error: %d\n"), ret);
+		fprintf(stderr, _("The connection to the Wayland compositor failed.\n"));
 		return ret;
+	}
+	if (!state->gamma_control_manager) {
+		fputs(_("The Wayland compositor does not support gamma adjustment"
+			" (zwlr_gamma_control_manager_v1).\n"), stderr);
+		return -1;
 	}
 
 	struct output *output;
 	wl_list_for_each(output, &state->outputs, link) {
+		if (!output_is_enabled(state, output)) continue;
 		/* For some reason, gamma control will be reported as
 		 * no longer supported after a tty switch. For this
 		 * reason, retry if gamma_size has become 0. */
@@ -403,14 +382,21 @@ wayland_set_temperature(
 			roundtrip = 1;
 		}
 	}
-	if (roundtrip) {
-		wl_display_roundtrip(state->display);
+	if (roundtrip && wl_display_roundtrip(state->display) < 0) {
+		fputs(_("The connection to the Wayland compositor failed.\n"), stderr);
+		return -1;
 	}
 
-	int unsupported_outputs = 0;
+	int num_enabled = 0;
+	int num_failed = 0;
 	wl_list_for_each(output, &state->outputs, link) {
+		/* Outputs that appeared in the meantime have no gamma control
+		 * yet. They are adjusted the next time. */
+		if (!output->gamma_control) continue;
+
+		num_enabled += 1;
 		if (output->gamma_size == 0 || output->gamma_size > SSIZE_MAX / (3 * sizeof(uint16_t))) {
-			unsupported_outputs += 1;
+			num_failed += 1;
 			continue;
 		}
 		ssize_t size = output->gamma_size;
@@ -454,19 +440,32 @@ wayland_set_temperature(
 		close(fd);
 	}
 
-	if (state->num_outputs == unsupported_outputs) {
-		fprintf(stderr, _("Zero outputs support gamma adjustment.\n"));
+	/* Do not repeat the message in every adjustment. */
+	if (num_failed > 0 && num_failed != state->num_failed) {
+		fprintf(stderr, _("Unable to adjust %d of %d outputs: Gamma adjustment"
+				  " is not supported or is in use by another program.\n"),
+			num_failed, num_enabled);
 	}
-	if (unsupported_outputs > 0) {
-		fprintf(stderr, "%d/%d %s.\n", unsupported_outputs, state->num_outputs,
-		             _("output(s) do not support gamma adjustment"));
-	}
+	state->num_failed = num_failed;
 
 	state->callback = wl_display_sync(state->display);
 	wl_callback_add_listener(state->callback, &callback_listener, state);
 	wl_display_flush(state->display);
 
 	return 0;
+}
+
+static void
+wayland_restore(wayland_state_t *state)
+{
+	struct output *output;
+	wl_list_for_each(output, &state->outputs, link) {
+		if (output->gamma_control) {
+			zwlr_gamma_control_v1_destroy(output->gamma_control);
+			output->gamma_control = NULL;
+		}
+	}
+	wl_display_flush(state->display);
 }
 
 const gamma_method_t wl_gamma_method = {
