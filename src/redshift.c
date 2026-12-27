@@ -493,12 +493,22 @@ method_try_start(const gamma_method_t *method,
 }
 
 
-/* Whether the adjustment is reverted by the system when the process exits. */
-static int
-method_reverts_on_exit(const gamma_method_t *method)
+/* Keep the adjustment until interrupted if the method needs that.
+   In Quartz (macOS) and Wayland the gamma adjustments will automatically
+   revert when the process exits. */
+static void
+hold_adjustment(const gamma_method_t *method, gamma_state_t *state)
 {
-	return strcmp(method->name, "quartz") == 0 ||
-		strcmp(method->name, "wayland") == 0;
+	if (strcmp(method->name, "quartz") == 0) {
+		fputs(_("Press ctrl-c to stop...\n"), stderr);
+		pause();
+	} else if (strcmp(method->name, "wayland") == 0) {
+		/* Catch the exit signals to restore the screen. */
+		if (signals_install_handlers() < 0) return;
+		fputs(_("Press ctrl-c to stop...\n"), stderr);
+		while (!exiting) pause();
+		method->restore(state);
+	}
 }
 
 /* Check whether gamma is within allowed levels. */
@@ -1266,14 +1276,7 @@ main(int argc, char *argv[])
 				exit(EXIT_FAILURE);
 			}
 
-			/* In Quartz (macOS) and Wayland the gamma adjustments
-			   will automatically revert when the process exits.
-			   Therefore, we have to loop until CTRL-C is received.
-			   */
-			if (method_reverts_on_exit(options.method)) {
-				fputs(_("Press ctrl-c to stop...\n"), stderr);
-				pause();
-			}
+			hold_adjustment(options.method, method_state);
 		}
 	}
 	break;
@@ -1295,13 +1298,7 @@ main(int argc, char *argv[])
 			exit(EXIT_FAILURE);
 		}
 
-		/* In Quartz (macOS) and Wayland the gamma adjustments will
-		   automatically revert when the process exits. Therefore, we
-		   have to loop until CTRL-C is received. */
-		if (method_reverts_on_exit(options.method)) {
-			fputs(_("Press ctrl-c to stop...\n"), stderr);
-			pause();
-		}
+		hold_adjustment(options.method, method_state);
 	}
 	break;
 	case PROGRAM_MODE_RESET:
@@ -1317,12 +1314,10 @@ main(int argc, char *argv[])
 			exit(EXIT_FAILURE);
 		}
 
-		/* In Quartz (macOS) and Wayland the gamma adjustments will
-		   automatically revert when the process exits. Therefore, we
-		   have to loop until CTRL-C is received. */
-		if (method_reverts_on_exit(options.method)) {
-			fputs(_("Press ctrl-c to stop...\n"), stderr);
-			pause();
+		/* The reset screen is what remains in Wayland after the
+		   process exits, so there is no need to wait. */
+		if (strcmp(options.method->name, "wayland") != 0) {
+			hold_adjustment(options.method, method_state);
 		}
 	}
 	break;

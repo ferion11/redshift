@@ -458,6 +458,17 @@ wayland_set_temperature(
 static void
 wayland_restore(wayland_state_t *state)
 {
+	/* The compositor should restore the original ramps when the gamma
+	 * control is destroyed, but some (e.g. fluxland 2.0.3) keep the last
+	 * ones. Set neutral ramps first so the screen does not stay adjusted. */
+	if (state->gamma_control_manager &&
+	    wl_display_get_error(state->display) == 0) {
+		const color_setting_t neutral = {
+			NEUTRAL_TEMP, { 1.0, 1.0, 1.0 }, 1.0
+		};
+		wayland_set_temperature(state, &neutral, 0);
+	}
+
 	struct output *output;
 	wl_list_for_each(output, &state->outputs, link) {
 		if (output->gamma_control) {
