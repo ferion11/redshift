@@ -10,6 +10,7 @@ BuildRequires: gettext-devel
 BuildRequires: libX11-devel
 BuildRequires: libXxf86vm-devel
 BuildRequires: libxcb-devel
+BuildRequires: wayland-devel
 BuildRequires: glib2-devel
 BuildRequires: systemd
 
@@ -43,7 +44,7 @@ temperature adjustment program.
 %setup -q
 
 %build
-%configure --enable-gui --disable-geoclue --enable-geoclue2 --enable-randr --enable-vidmode --with-systemduserunitdir=%{_userunitdir}
+%configure --enable-gui --disable-geoclue --enable-geoclue2 --enable-randr --enable-vidmode --enable-wayland --with-systemduserunitdir=%{_userunitdir}
 make %{?_smp_mflags} V=1
 
 %install

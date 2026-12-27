@@ -101,12 +101,15 @@ manipulating the gamma ramps which means that it does not reduce the backlight
 of the screen. Preferably only use it if your normal backlight adjustment is
 too coarse-grained.
 
-### Why doesn't Redshift work on Wayland (e.g. Fedora 25)?
+### Does Redshift work on Wayland?
 
-The Wayland protocol does not support Redshift. There is currently no way for
-Redshift to adjust the color temperature in Wayland.
+Yes, if the compositor supports the `wlr-gamma-control-unstable-v1` protocol.
+Examples are fluxland, Sway, and other compositors based on wlroots. The
+`wayland` method is used automatically in such a session. The adjustment only
+lasts while Redshift is running, so `redshift -O TEMP` keeps running until it is
+interrupted.
 
-Instead, you can use:
+GNOME and Plasma do not support this protocol. Instead, you can use:
 
 - In GNOME Shell: Settings → Display Settings → Night Light
 - In Plasma: System Settings → Display and Monitor → Night Color
@@ -168,7 +171,8 @@ provides these files:
 
 - `redshift-*-x86_64.AppImage`: Linux x86_64. Make the file executable and run
   it to start `redshift-gtk`. Options of `redshift` can be added. Requires
-  glibc 2.35 or newer and X11.
+  glibc 2.35 or newer, and X11 or a supported Wayland compositor with
+  Xwayland.
 - `redshift-*-windows-x86_64.zip` and `redshift-*-windows-i686.zip`: Windows
   64-bit and 32-bit. Command line program only.
 
@@ -179,7 +183,8 @@ These are development builds for testing and not stable releases.
 
 - [Linux x86_64 (AppImage)](https://github.com/ferion11/redshift/releases/tag/continuous-master):
   Make the file executable and run it to start `redshift-gtk`. Options of
-  `redshift` can be added. Requires glibc 2.35 or newer and X11.
+  `redshift` can be added. Requires glibc 2.35 or newer, and X11 or a
+  supported Wayland compositor with Xwayland.
 - [Windows](https://github.com/ferion11/redshift/actions/workflows/ci.yml?query=branch%3Amaster):
   Open the latest run and download the file from the _Artifacts_ section
   (requires a GitHub account).

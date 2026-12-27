@@ -1,6 +1,12 @@
 News
 ====
 
+Unreleased
+----------
+- Add adjustment method `wayland` for compositors that support
+  `wlr-gamma-control-unstable-v1`, e.g. fluxland and Sway. It was ported from
+  Gammastep. The option `output` selects outputs by name.
+
 v1.13 (2026-12-23)
 ------------------
 - redshift-gtk: Rewritten in C. Python, PyGObject and PyXDG are no longer

@@ -57,8 +57,8 @@ jobs:
           - Built: $(date -u '+%Y-%m-%d %H:%M UTC')
           - Changes: [NEWS]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/NEWS.md)
 
-          Requires x86_64, glibc 2.35 or newer and X11. Color adjustment does
-          not work in Wayland sessions.
+          Requires x86_64, glibc 2.35 or newer, and X11 or a Wayland compositor
+          with Xwayland and wlr-gamma-control (e.g. fluxland or Sway).
 
           \`\`\`
           chmod +x redshift-git-g$short-x86_64.AppImage

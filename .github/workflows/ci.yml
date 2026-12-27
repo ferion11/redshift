@@ -38,12 +38,14 @@ jobs:
           sudo apt-get install -y autoconf automake libtool autopoint gettext \
             intltool pkg-config clang libdrm-dev libxcb1-dev \
             libxcb-randr0-dev libx11-dev libxxf86vm-dev libglib2.0-dev \
+            libwayland-dev \
             libgtk-3-dev libayatana-appindicator3-dev
       - name: Configure
         run: |
           ./bootstrap
           ./configure --prefix="$RUNNER_TEMP/root" \
-            --enable-drm --enable-randr --enable-vidmode --enable-geoclue2 \
+            --enable-drm --enable-randr --enable-vidmode --enable-wayland \
+            --enable-geoclue2 \
             --enable-gui --${{ matrix.appindicator }}-appindicator \
             --enable-apparmor \
             --with-systemduserunitdir="$RUNNER_TEMP/root/systemd"

@@ -45,7 +45,7 @@ jobs:
         run: |
           ./bootstrap
           ./configure --prefix="$PWD/root" --host=${{ matrix.arch }}-w64-mingw32 \
-            --disable-drm --disable-randr --disable-vidmode --enable-wingdi \
+            --disable-drm --disable-randr --disable-vidmode --disable-wayland --enable-wingdi \
             --disable-quartz --disable-geoclue2 --disable-corelocation \
             --disable-gui --disable-ubuntu --disable-nls
       - name: Build and install

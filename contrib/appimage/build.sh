@@ -50,6 +50,7 @@ git -C "$repo" archive HEAD | tar -x -C "$src"
 cd "$src"
 ./bootstrap
 ./configure --prefix=/usr --enable-drm --enable-randr --enable-vidmode \
+	--enable-wayland \
 	--enable-geoclue2 --enable-gui --enable-appindicator \
 	--with-systemduserunitdir=no
 make -j"$(nproc)"

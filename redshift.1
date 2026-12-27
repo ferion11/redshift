@@ -66,12 +66,16 @@ temperature.
 \fB\-O\fR \fITEMP\fR
 One-shot manual mode (set color temperature).  Use this with the \fB\-P\fR option
 to clear the existing gamma ramps before applying the new color temperature.
+.IP
+With the \fBwayland\fR and \fBquartz\fR methods the screen is restored when
+Redshift exits, so the one-shot modes keep running until interrupted.
 .TP
 \fB\-p\fR
 Print mode (only print parameters and exit).
 .TP
 \fB\-P\fR
-Reset existing gamma ramps before applying new color effect.
+Reset existing gamma ramps before applying new color effect. Has no effect with
+the \fBwayland\fR method, which always does this.
 .TP
 \fB\-x\fR
 Reset mode (remove adjustment from screen).

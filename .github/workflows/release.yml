@@ -79,7 +79,7 @@ jobs:
             cat <<EOF
           ### Downloads
 
-          - **Linux** (x86_64, glibc 2.35 or newer, X11): \`redshift-$VERSION-x86_64.AppImage\`. Make it executable and run it to start the status icon.
+          - **Linux** (x86_64, glibc 2.35 or newer, X11 or a Wayland compositor with Xwayland and wlr-gamma-control): \`redshift-$VERSION-x86_64.AppImage\`. Make it executable and run it to start the status icon.
           - **Windows** (command line only): \`redshift-$VERSION-windows-x86_64.zip\` (64-bit) or \`redshift-$VERSION-windows-i686.zip\` (32-bit)
 
           ### Changes

@@ -55,6 +55,7 @@ Dependencies
 * intltool, libtool
 * libdrm (Optional, for DRM support)
 * libxcb, libxcb-randr (Optional, for RandR support)
+* libwayland-client, wayland-scanner (Optional, for Wayland support)
 * libX11, libXxf86vm (Optional, for VidMode support)
 * Glib 2 (Optional, for GeoClue2 support)
 
@@ -175,7 +176,7 @@ Install MinGW and run `configure` using the following command line. Use
 `i686-w64-mingw32` as host for 32-bit builds.
 
 ``` shell
-$ ./configure --disable-drm --disable-randr --disable-vidmode --enable-wingdi \
+$ ./configure --disable-drm --disable-randr --disable-vidmode --disable-wayland --enable-wingdi \
   --disable-quartz --disable-geoclue2 --disable-corelocation --disable-gui \
   --disable-ubuntu --host=x86_64-w64-mingw32
 ```
