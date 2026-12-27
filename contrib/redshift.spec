@@ -1,5 +1,5 @@
 Name: redshift
-Version: 1.13
+Version: 1.14
 Release: 1%{dist}
 Summary: Adjusts the color temperature of your screen according to time of day
 Group: Applications/System

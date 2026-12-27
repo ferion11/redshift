@@ -1,8 +1,8 @@
 News
 ====
 
-Unreleased
-----------
+v1.14 (2026-12-27)
+------------------
 - Add adjustment method `wayland` for compositors that support
   `wlr-gamma-control-unstable-v1`, e.g. fluxland and Sway. It was ported from
   Gammastep. The option `output` selects outputs by name.
